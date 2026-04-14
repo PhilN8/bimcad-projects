@@ -6,8 +6,10 @@ use App\Enums\BillingType;
 use App\Enums\ProjectStatus;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'client_id',
@@ -51,5 +53,32 @@ class Project extends Model
     public function timesheetEntries()
     {
         return $this->hasManyThrough(TimesheetEntry::class, Task::class);
+    }
+
+    protected function internalCost(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->timesheetEntries()->sum(DB::raw('hours * snapshot_internal_rate')),
+        );
+    }
+
+    protected function revenue(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                if ($this->billing_type === BillingType::Fixed) {
+                    return $this->fixed_budget ?? 0;
+                }
+
+                return $this->timesheetEntries()->sum(DB::raw('hours * snapshot_billing_rate'));
+            }
+        );
+    }
+
+    protected function profit(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->revenue - $this->internal_cost,
+        );
     }
 }
