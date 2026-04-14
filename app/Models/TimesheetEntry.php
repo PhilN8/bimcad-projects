@@ -21,6 +21,27 @@ class TimesheetEntry extends Model
     /** @use HasFactory<TimesheetEntryFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::creating(function (TimesheetEntry $timesheetEntry) {
+            if (! $timesheetEntry->user_id && auth()->check()) {
+                $timesheetEntry->user_id = auth()->id();
+            }
+
+            if (! $timesheetEntry->snapshot_internal_rate) {
+                // Ensure user relation is loaded or load it
+                $user = $timesheetEntry->user ?? User::find($timesheetEntry->user_id);
+                $timesheetEntry->snapshot_internal_rate = $user ? $user->internal_rate : 0;
+            }
+
+            if ($timesheetEntry->snapshot_billing_rate === null) {
+                $task = $timesheetEntry->task ?? Task::with('project')->find($timesheetEntry->task_id);
+                $project = $task ? $task->project : null;
+                $timesheetEntry->snapshot_billing_rate = $project ? $project->hourly_rate : null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
