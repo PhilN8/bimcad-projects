@@ -25,17 +25,17 @@ class EditProject extends EditRecord
                     ->label('Download PDF Invoice')
                     ->icon('heroicon-o-document-arrow-down')
                     ->color('success')
-                    ->visible(fn () => $this->record->status === ProjectStatus::ForInvoicing)
+                    ->visible(fn() => $this->record->status === ProjectStatus::ForInvoicing)
                     ->action(function () {
-                        $pdf = Pdf::loadView('exports.invoice', ['project' => $this->record]);
+                        $pdf = Pdf::loadView('exports.invoice', ['project' => $this->record->load(['client', 'timesheetEntries.user', 'timesheetEntries.task'])]);
 
-                        return response()->streamDownload(fn () => print ($pdf->output()), "invoice-{$this->record->id}.pdf");
+                        return response()->streamDownload(fn() => print($pdf->output()), "invoice-{$this->record->id}.pdf");
                     }),
                 Action::make('export_timesheet')
                     ->label('Export Timesheet (Excel)')
                     ->icon('heroicon-o-table-cells')
                     ->color('info')
-                    ->visible(fn () => $this->record->status === ProjectStatus::ForInvoicing)
+                    ->visible(fn() => $this->record->status === ProjectStatus::ForInvoicing)
                     ->action(function () {
                         return Excel::download(new TimesheetExport($this->record), "timesheet-{$this->record->id}.xlsx");
                     }),
@@ -43,7 +43,7 @@ class EditProject extends EditRecord
                 ->label('Billing Actions')
                 ->icon('heroicon-m-currency-dollar')
                 ->color('primary')
-                ->visible(fn () => $this->record->status === ProjectStatus::ForInvoicing),
+                ->visible(fn() => $this->record->status === ProjectStatus::ForInvoicing),
             DeleteAction::make(),
         ];
     }
@@ -51,7 +51,7 @@ class EditProject extends EditRecord
     protected function getHeaderWidgets(): array
     {
         return [
-            ProjectFinancials::class,
+            // ProjectFinancials::class,
         ];
     }
 }

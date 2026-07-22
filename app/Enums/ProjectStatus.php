@@ -2,8 +2,13 @@
 
 namespace App\Enums;
 
-enum ProjectStatus: string
+use App\Enums\Traits\UseValueAsLabel;
+use Filament\Support\Contracts\HasLabel;
+
+enum ProjectStatus: string implements HasLabel
 {
+    use UseValueAsLabel;
+
     case Draft = 'draft';
     case Active = 'active';
     case ForInvoicing = 'for_invoicing';

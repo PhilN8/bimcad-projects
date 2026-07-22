@@ -17,8 +17,11 @@ class TimesheetEntryForm
         return $schema
             ->components([
                 Select::make('task_id')
-                    ->relationship('task', 'title', modifyQueryUsing: fn (Builder $query) => auth()->user()->role === UserRole::Employee
-                            ? $query->whereHas('project.users', fn (Builder $q) => $q->where('users.id', auth()->id()))
+                    ->relationship(
+                        name: 'task',
+                        titleAttribute: 'title',
+                        modifyQueryUsing: fn(Builder $query) => auth()->user()->role === UserRole::Employee
+                            ? $query->whereHas('project.users', fn(Builder $q) => $q->where('users.id', auth()->id()))
                             : $query
                     )
                     ->required()
@@ -26,8 +29,8 @@ class TimesheetEntryForm
                     ->preload(),
                 Select::make('user_id')
                     ->relationship('user', 'name')
-                    ->default(fn () => auth()->id())
-                    ->disabled(fn () => auth()->user()->role === UserRole::Employee)
+                    ->default(fn() => auth()->id())
+                    ->disabled(fn() => auth()->user()->role === UserRole::Employee)
                     ->dehydrated()
                     ->required(),
                 DatePicker::make('date_worked')

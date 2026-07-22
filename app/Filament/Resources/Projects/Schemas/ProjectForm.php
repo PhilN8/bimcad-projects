@@ -7,7 +7,7 @@ use App\Enums\ProjectStatus;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Get;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class ProjectForm
@@ -31,11 +31,11 @@ class ProjectForm
                 TextInput::make('fixed_budget')
                     ->numeric()
                     ->prefix('$')
-                    ->visible(fn (Get $get) => $get('billing_type') === BillingType::Fixed->value),
+                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Fixed->value),
                 TextInput::make('hourly_rate')
                     ->numeric()
                     ->prefix('$')
-                    ->visible(fn (Get $get) => $get('billing_type') === BillingType::Hourly->value),
+                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Hourly->value),
                 Select::make('status')
                     ->options(ProjectStatus::class)
                     ->default(ProjectStatus::Draft)
