@@ -2,6 +2,10 @@
 
 A streamlined management platform built for a BPO business. The platform manages projects, employee hours, and provides high-level financial reporting for the owner. It features a Three-Tier RBAC system, Hybrid Billing Logic, an immutable Rate History using the Snapshot Model, and a unique "Privacy Mode" for safe screen-sharing.
 
+![BIMCAD Projects MVP preview](Custom%20BPO%20Management%20Platform.png)
+
+This MVP is based on a real Upwork project brief for a custom BPO management platform. The README presents the work as a polished portfolio-style summary while keeping the original business goals intact: project oversight, employee time tracking, billing visibility, and owner-level reporting.
+
 ## Main Considerations
 * **Three-Tier User Roles:** Super Admin (Owner), Admin (Project Manager), and Employee. Each role has strict visibility rules implemented via Laravel Policies.
 * **Hybrid Billing Logic:** Supports both Fixed Price and Hourly Billing projects. It tracks internal labor costs vs. the fixed budget to show real-time profit for Super Admins.
