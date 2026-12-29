@@ -33,6 +33,7 @@ class TaskPolicy
             return true;
         }
 
+        // Employees can update task status (enforced in Filament form to only allow status)
         return $task->project->users()->where('users.id', $user->id)->exists();
     }
 

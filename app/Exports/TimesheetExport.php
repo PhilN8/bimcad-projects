@@ -2,30 +2,18 @@
 
 namespace App\Exports;
 
-use App\Enums\BillingType;
-use App\Models\Invoice;
-use App\Models\TimesheetEntry;
-use Illuminate\Support\Collection;
+use App\Models\Project;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
 class TimesheetExport implements FromCollection, WithHeadings, WithMapping
 {
-    public function __construct(protected Invoice $invoice) {}
+    public function __construct(protected Project $project) {}
 
-    public function collection(): Collection
+    public function collection()
     {
-        if ($this->invoice->project->billing_type === BillingType::Fixed) {
-            return $this->invoice->project
-                ->timesheetEntries()
-                ->with(['task', 'user'])
-                ->orderBy('date_worked')
-                ->orderBy('id')
-                ->get();
-        }
-
-        return collect($this->invoice->lines);
+        return $this->project->timesheetEntries()->with(['user', 'task'])->get();
     }
 
     public function headings(): array
@@ -41,28 +29,23 @@ class TimesheetExport implements FromCollection, WithHeadings, WithMapping
         ];
     }
 
-    public function map(mixed $line): array
+    public function map($timesheet): array
     {
-        if ($line instanceof TimesheetEntry) {
-            return [
-                $line->date_worked->format('Y-m-d'),
-                $line->user?->name ?? '',
-                $line->task?->title ?? '',
-                $line->description,
-                (float) $line->hours,
-                '$'.number_format((float) $line->snapshot_internal_rate, 2),
-                '$'.number_format((float) $line->hours * (float) $line->snapshot_internal_rate, 2),
-            ];
-        }
+        $billingType = is_object($this->project->billing_type)
+            ? $this->project->billing_type->value
+            : $this->project->billing_type;
+
+        $rate = $billingType === 'fixed' ? 0 : $timesheet->snapshot_billing_rate;
+        $total = $timesheet->hours * $rate;
 
         return [
-            $line['date'] ?? '',
-            $line['employee'] ?? '',
-            $line['task'] ?? '',
-            $line['description'] ?? '',
-            $line['hours'] ?? 'N/A',
-            isset($line['rate']) && $line['rate'] !== null ? Invoice::formatAmount($line['rate']) : 'N/A',
-            Invoice::formatAmount($line['amount']),
+            $timesheet->date_worked->format('Y-m-d'),
+            $timesheet->user->name,
+            $timesheet->task->title,
+            $timesheet->description,
+            $timesheet->hours,
+            $rate > 0 ? '$'.number_format($rate, 2) : 'N/A',
+            $total > 0 ? '$'.number_format($total, 2) : 'N/A',
         ];
     }
 }

@@ -24,7 +24,7 @@ class TimesheetEntryPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role, [UserRole::SuperAdmin, UserRole::Admin, UserRole::Employee], true);
+        return true; // Everyone can create timesheets (Admin creates for others or themselves, Employees for themselves)
     }
 
     public function update(User $user, TimesheetEntry $timesheetEntry): bool

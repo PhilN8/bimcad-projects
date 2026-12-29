@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Projects\Tables;
 
 use App\Enums\ProjectStatus;
-use App\Enums\UserRole;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -33,12 +32,10 @@ class ProjectsTable
                 TextColumn::make('fixed_budget')
                     ->money()
                     ->sortable()
-                    ->visible(fn () => auth()->user()?->role !== UserRole::Employee)
                     ->extraAttributes(['class' => 'money-value']),
                 TextColumn::make('hourly_rate')
                     ->money()
                     ->sortable()
-                    ->visible(fn () => auth()->user()?->role !== UserRole::Employee)
                     ->extraAttributes(['class' => 'money-value']),
                 TextColumn::make('status')
                     ->badge()

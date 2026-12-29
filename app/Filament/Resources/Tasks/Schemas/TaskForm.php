@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Tasks\Schemas;
 
 use App\Enums\TaskStatus;
-use App\Enums\UserRole;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -17,13 +16,10 @@ class TaskForm
             ->components([
                 Select::make('project_id')
                     ->relationship('project', 'name')
-                    ->disabled(fn () => auth()->user()?->role === UserRole::Employee)
                     ->required(),
                 TextInput::make('title')
-                    ->disabled(fn () => auth()->user()?->role === UserRole::Employee)
                     ->required(),
                 Textarea::make('description')
-                    ->disabled(fn () => auth()->user()?->role === UserRole::Employee)
                     ->columnSpanFull(),
                 Select::make('status')
                     ->options(TaskStatus::class)

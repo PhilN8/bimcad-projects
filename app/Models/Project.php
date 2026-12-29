@@ -9,11 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
@@ -30,21 +25,6 @@ class Project extends Model
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
 
-    protected static function booted(): void
-    {
-        static::created(function (Project $project) {
-            if ($project->status === ProjectStatus::ForInvoicing) {
-                Invoice::generateFor($project, auth()->id());
-            }
-        });
-
-        static::updated(function (Project $project) {
-            if ($project->wasChanged('status') && $project->status === ProjectStatus::ForInvoicing) {
-                Invoice::generateFor($project, auth()->id());
-            }
-        });
-    }
-
     protected function casts(): array
     {
         return [
@@ -55,34 +35,24 @@ class Project extends Model
         ];
     }
 
-    public function client(): BelongsTo
+    public function client()
     {
         return $this->belongsTo(Client::class);
     }
 
-    public function users(): BelongsToMany
+    public function users()
     {
         return $this->belongsToMany(User::class);
     }
 
-    public function tasks(): HasMany
+    public function tasks()
     {
         return $this->hasMany(Task::class);
     }
 
-    public function timesheetEntries(): HasManyThrough
+    public function timesheetEntries()
     {
         return $this->hasManyThrough(TimesheetEntry::class, Task::class);
-    }
-
-    public function invoices(): HasMany
-    {
-        return $this->hasMany(Invoice::class);
-    }
-
-    public function currentInvoice(): HasOne
-    {
-        return $this->hasOne(Invoice::class)->latestOfMany('version');
     }
 
     protected function internalCost(): Attribute

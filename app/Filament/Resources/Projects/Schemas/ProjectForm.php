@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Projects\Schemas;
 
 use App\Enums\BillingType;
 use App\Enums\ProjectStatus;
-use App\Enums\UserRole;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -32,13 +31,11 @@ class ProjectForm
                 TextInput::make('fixed_budget')
                     ->numeric()
                     ->prefix('$')
-                    ->extraAttributes(['class' => 'money-value'])
-                    ->visible(fn (Get $get) => self::isMoneyFieldVisible($get, BillingType::Fixed)),
+                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Fixed->value),
                 TextInput::make('hourly_rate')
                     ->numeric()
                     ->prefix('$')
-                    ->extraAttributes(['class' => 'money-value'])
-                    ->visible(fn (Get $get) => self::isMoneyFieldVisible($get, BillingType::Hourly)),
+                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Hourly->value),
                 Select::make('status')
                     ->options(ProjectStatus::class)
                     ->default(ProjectStatus::Draft)
@@ -49,13 +46,5 @@ class ProjectForm
                     ->preload()
                     ->label('Assigned Employees'),
             ]);
-    }
-
-    protected static function isMoneyFieldVisible(Get $get, BillingType $type): bool
-    {
-        $billingType = $get('billing_type');
-        $value = $billingType instanceof BillingType ? $billingType->value : $billingType;
-
-        return auth()->user()?->role !== UserRole::Employee && $value === $type->value;
     }
 }
