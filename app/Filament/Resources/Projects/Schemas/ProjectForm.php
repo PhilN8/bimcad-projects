@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Projects\Schemas;
 
 use App\Enums\BillingType;
 use App\Enums\ProjectStatus;
+use App\Enums\UserRole;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -31,11 +32,11 @@ class ProjectForm
                 TextInput::make('fixed_budget')
                     ->numeric()
                     ->prefix('$')
-                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Fixed->value),
+                    ->visible(fn (Get $get) => auth()->user()?->role !== UserRole::Employee && $get('billing_type') === BillingType::Fixed->value),
                 TextInput::make('hourly_rate')
                     ->numeric()
                     ->prefix('$')
-                    ->visible(fn(Get $get) => $get('billing_type') === BillingType::Hourly->value),
+                    ->visible(fn (Get $get) => auth()->user()?->role !== UserRole::Employee && $get('billing_type') === BillingType::Hourly->value),
                 Select::make('status')
                     ->options(ProjectStatus::class)
                     ->default(ProjectStatus::Draft)

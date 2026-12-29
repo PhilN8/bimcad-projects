@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\TimesheetEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,7 +25,9 @@ class TimesheetEntry extends Model
     protected static function booted(): void
     {
         static::creating(function (TimesheetEntry $timesheetEntry) {
-            if (! $timesheetEntry->user_id && auth()->check()) {
+            if (auth()->user()?->role === UserRole::Employee) {
+                $timesheetEntry->user_id = auth()->id();
+            } elseif (! $timesheetEntry->user_id && auth()->check()) {
                 $timesheetEntry->user_id = auth()->id();
             }
 
