@@ -25,6 +25,15 @@ class Project extends Model
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updated(function (Project $project) {
+            if ($project->wasChanged('status') && $project->status === ProjectStatus::ForInvoicing) {
+                Invoice::generateFor($project, auth()->id());
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -53,6 +62,16 @@ class Project extends Model
     public function timesheetEntries()
     {
         return $this->hasManyThrough(TimesheetEntry::class, Task::class);
+    }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function currentInvoice()
+    {
+        return $this->hasOne(Invoice::class)->latestOfMany('version');
     }
 
     protected function internalCost(): Attribute

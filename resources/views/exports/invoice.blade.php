@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Invoice - {{ $project->name }}</title>
+    <title>Invoice - {{ $invoice->project->name }}</title>
     <style>
         body {
             font-family: sans-serif;
@@ -43,48 +43,31 @@
 <body>
     <div class="header">
         <h1>INVOICE</h1>
-        <p><strong>Project:</strong> {{ $project->name }}</p>
-        <p><strong>Client:</strong> {{ $project->client->name }} ({{ $project->client->company }})</p>
-        <p><strong>Date:</strong> {{ now()->format('Y-m-d') }}</p>
+        <p><strong>Project:</strong> {{ $invoice->project->name }}</p>
+        <p><strong>Client:</strong> {{ $invoice->project->client->name }} ({{ $invoice->project->client->company }})</p>
+        <p><strong>Date:</strong> {{ $invoice->created_at->format('Y-m-d') }}</p>
+        <p><strong>Version:</strong> {{ $invoice->version }}</p>
     </div>
 
-    @if ($project->billing_type->value === 'fixed')
-        <table>
+    <table>
+        <tr>
+            <th>Description</th>
+            <th>Hours</th>
+            <th>Rate</th>
+            <th>Amount</th>
+        </tr>
+        @foreach ($invoice->lines as $line)
             <tr>
-                <th>Description</th>
-                <th>Amount</th>
+                <td>{{ $line['description'] }}</td>
+                <td>{{ $line['hours'] ?? '—' }}</td>
+                <td>{{ isset($line['rate']) && $line['rate'] !== null ? '$'.number_format((float) $line['rate'], 2) : '—' }}</td>
+                <td>${{ number_format((float) $line['amount'], 2) }}</td>
             </tr>
-            <tr>
-                <td>Fixed Price Project - {{ $project->name }}</td>
-                <td>${{ number_format($project->fixed_budget, 2) }}</td>
-            </tr>
-        </table>
-        <div class="total">
-            Total Due: ${{ number_format($project->fixed_budget, 2) }}
-        </div>
-    @else
-        <table>
-            <tr>
-                <th>Date</th>
-                <th>Task</th>
-                <th>Hours</th>
-                <th>Rate</th>
-                <th>Total</th>
-            </tr>
-            @foreach ($project->timesheetEntries as $entry)
-                <tr>
-                    <td>{{ $entry->date_worked->format('Y-m-d') }}</td>
-                    <td>{{ $entry->task->title }}</td>
-                    <td>{{ $entry->hours }}</td>
-                    <td>${{ number_format($entry->snapshot_billing_rate, 2) }}</td>
-                    <td>${{ number_format($entry->hours * $entry->snapshot_billing_rate, 2) }}</td>
-                </tr>
-            @endforeach
-        </table>
-        <div class="total">
-            Total Due: ${{ number_format($project->revenue, 2) }}
-        </div>
-    @endif
+        @endforeach
+    </table>
+    <div class="total">
+        Total Due: ${{ number_format((float) $invoice->total, 2) }}
+    </div>
 </body>
 
 </html>

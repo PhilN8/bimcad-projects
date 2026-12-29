@@ -2,18 +2,19 @@
 
 namespace App\Exports;
 
-use App\Models\Project;
+use App\Models\Invoice;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
 class TimesheetExport implements FromCollection, WithHeadings, WithMapping
 {
-    public function __construct(protected Project $project) {}
+    public function __construct(protected Invoice $invoice) {}
 
-    public function collection()
+    public function collection(): Collection
     {
-        return $this->project->timesheetEntries()->with(['user', 'task'])->get();
+        return collect($this->invoice->lines);
     }
 
     public function headings(): array
@@ -29,23 +30,16 @@ class TimesheetExport implements FromCollection, WithHeadings, WithMapping
         ];
     }
 
-    public function map($timesheet): array
+    public function map($line): array
     {
-        $billingType = is_object($this->project->billing_type)
-            ? $this->project->billing_type->value
-            : $this->project->billing_type;
-
-        $rate = $billingType === 'fixed' ? 0 : $timesheet->snapshot_billing_rate;
-        $total = $timesheet->hours * $rate;
-
         return [
-            $timesheet->date_worked->format('Y-m-d'),
-            $timesheet->user->name,
-            $timesheet->task->title,
-            $timesheet->description,
-            $timesheet->hours,
-            $rate > 0 ? '$'.number_format($rate, 2) : 'N/A',
-            $total > 0 ? '$'.number_format($total, 2) : 'N/A',
+            $line['date'] ?? '',
+            $line['employee'] ?? '',
+            $line['task'] ?? '',
+            $line['description'] ?? '',
+            $line['hours'] ?? 'N/A',
+            isset($line['rate']) && $line['rate'] !== null ? '$'.number_format((float) $line['rate'], 2) : 'N/A',
+            '$'.number_format((float) $line['amount'], 2),
         ];
     }
 }
