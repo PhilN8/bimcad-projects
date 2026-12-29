@@ -97,6 +97,42 @@ it('rejects edits to a persisted invoice', function () {
     $invoice->update(['total' => 1.00]);
 })->throws(ValidationException::class);
 
+it('rejects deletion of a persisted invoice', function () {
+    $project = hourlyProjectWithEntries();
+    $project->update(['status' => ProjectStatus::ForInvoicing]);
+    $invoice = Invoice::sole();
+
+    $invoice->delete();
+})->throws(ValidationException::class);
+
+it('creates an invoice when a project is created in for invoicing status', function () {
+    $project = Project::factory()->hourly()->create([
+        'status' => ProjectStatus::ForInvoicing,
+        'hourly_rate' => 75.00,
+    ]);
+
+    expect(Invoice::where('project_id', $project->id)->count())->toBe(1);
+});
+
+it('exports fixed price timesheets as detailed entry rows', function () {
+    $project = Project::factory()->fixed()->create([
+        'fixed_budget' => 4200.00,
+        'status' => ProjectStatus::ForInvoicing,
+    ]);
+    $task = Task::factory()->create(['project_id' => $project->id]);
+    TimesheetEntry::factory()->create([
+        'task_id' => $task->id,
+        'user_id' => User::factory()->create(['internal_rate' => 20])->id,
+        'hours' => 3,
+    ]);
+
+    $invoice = Invoice::generateFor($project);
+    $rows = (new TimesheetExport($invoice))->collection();
+
+    expect($rows)->toHaveCount(1)
+        ->and((float) $rows->sole()->hours)->toBe(3.0);
+});
+
 it('creates a new invoice version when a project re-enters for invoicing', function () {
     $project = hourlyProjectWithEntries();
     $project->update(['status' => ProjectStatus::ForInvoicing]);

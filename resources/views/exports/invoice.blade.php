@@ -60,8 +60,8 @@
             <tr>
                 <td>{{ $line['description'] }}</td>
                 <td>{{ $line['hours'] ?? '—' }}</td>
-                <td>{{ isset($line['rate']) && $line['rate'] !== null ? '$'.number_format((float) $line['rate'], 2) : '—' }}</td>
-                <td>${{ number_format((float) $line['amount'], 2) }}</td>
+                <td>{{ isset($line['rate']) && $line['rate'] !== null ? \App\Models\Invoice::formatAmount($line['rate']) : '—' }}</td>
+                <td>{{ \App\Models\Invoice::formatAmount($line['amount']) }}</td>
             </tr>
         @endforeach
     </table>

@@ -66,14 +66,10 @@ it('rejects updates to snapshot values', function () {
     $entry->save();
 })->throws(ValidationException::class);
 
-it('keeps snapshot values unchanged after a rejected update', function () {
+it('keeps snapshot values unchanged after mass-assigned update attempts', function () {
     $entry = entryWithRates();
 
-    try {
-        $entry->update(['snapshot_billing_rate' => 999.00]);
-    } catch (ValidationException) {
-        // expected
-    }
+    $entry->update(['snapshot_billing_rate' => 999.00]);
 
     expect($entry->refresh()->snapshot_billing_rate)->toBe('75.00');
 });

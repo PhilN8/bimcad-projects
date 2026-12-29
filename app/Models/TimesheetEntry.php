@@ -7,6 +7,7 @@ use Database\Factories\TimesheetEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 
 #[Fillable([
@@ -36,8 +37,21 @@ class TimesheetEntry extends Model
     protected static function booted(): void
     {
         static::creating(function (TimesheetEntry $timesheetEntry) {
+            $task = $timesheetEntry->task ?? Task::with('project')->find($timesheetEntry->task_id);
+
             if (auth()->user()?->role === UserRole::Employee) {
                 $timesheetEntry->user_id = auth()->id();
+
+                $assigned = $task?->project
+                    ?->users()
+                    ->where('users.id', auth()->id())
+                    ->exists();
+
+                if (! $assigned) {
+                    throw ValidationException::withMessages([
+                        'task_id' => 'Employees may log time only for tasks on assigned projects.',
+                    ]);
+                }
             } elseif (! $timesheetEntry->user_id && auth()->check()) {
                 $timesheetEntry->user_id = auth()->id();
             }
@@ -45,7 +59,6 @@ class TimesheetEntry extends Model
             $user = $timesheetEntry->user ?? User::find($timesheetEntry->user_id);
             $timesheetEntry->snapshot_internal_rate = $user ? $user->internal_rate : 0;
 
-            $task = $timesheetEntry->task ?? Task::with('project')->find($timesheetEntry->task_id);
             $project = $task?->project;
             $timesheetEntry->snapshot_billing_rate = $project?->hourly_rate;
         });
@@ -75,12 +88,12 @@ class TimesheetEntry extends Model
         ];
     }
 
-    public function task()
+    public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

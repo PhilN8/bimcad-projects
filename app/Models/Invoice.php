@@ -7,6 +7,7 @@ use Database\Factories\InvoiceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 
 #[Fillable([
@@ -21,11 +22,22 @@ class Invoice extends Model
     /** @use HasFactory<InvoiceFactory> */
     use HasFactory;
 
+    public static function formatAmount(float|int|string|null $amount): string
+    {
+        return '$'.number_format((float) $amount, 2);
+    }
+
     protected static function booted(): void
     {
         static::updating(function (Invoice $invoice) {
             throw ValidationException::withMessages([
                 'invoice' => 'Persisted invoices are immutable and cannot be edited.',
+            ]);
+        });
+
+        static::deleting(function (Invoice $invoice) {
+            throw ValidationException::withMessages([
+                'invoice' => 'Persisted invoices are immutable and cannot be deleted.',
             ]);
         });
     }
@@ -36,6 +48,7 @@ class Invoice extends Model
      */
     public static function generateFor(Project $project, ?int $generatedBy = null): Invoice
     {
+        /** @var array<int, array{description: string, date: ?string, employee: ?string, task: ?string, hours: ?float, rate: ?float, amount: float}> $lines */
         $lines = $project->billing_type === BillingType::Fixed
             ? [[
                 'description' => "Fixed Price Project - {$project->name}",
@@ -82,12 +95,12 @@ class Invoice extends Model
         ];
     }
 
-    public function project()
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    public function generatedBy()
+    public function generatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'generated_by');
     }

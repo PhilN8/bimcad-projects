@@ -24,11 +24,9 @@ class FinancialSummary extends StatsOverviewWidget
     {
         $recognizedStatuses = [ProjectStatus::ForInvoicing->value, ProjectStatus::Completed->value];
 
-        // Total Internal Costs across recognized projects only
         $totalCost = TimesheetEntry::whereHas('task.project', fn ($q) => $q->whereIn('status', $recognizedStatuses))
             ->sum(DB::raw('hours * snapshot_internal_rate'));
 
-        // Total Revenue: recognized Fixed projects + recognized Hourly projects
         $fixedRevenue = Project::where('billing_type', BillingType::Fixed->value)
             ->whereIn('status', $recognizedStatuses)
             ->sum('fixed_budget');

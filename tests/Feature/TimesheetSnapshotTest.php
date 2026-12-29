@@ -16,6 +16,7 @@ it('snapshots user internal rate and project hourly rate on creation', function 
         'client_id' => $client->id,
         'hourly_rate' => 75.00,
     ]);
+    $project->users()->attach($user);
     $task = Task::factory()->create(['project_id' => $project->id]);
 
     $this->actingAs($user);
@@ -39,6 +40,7 @@ it('does not alter past timesheet entries when user rate changes', function () {
         'client_id' => $client->id,
         'hourly_rate' => 75.00,
     ]);
+    $project->users()->attach($user);
     $task = Task::factory()->create(['project_id' => $project->id]);
 
     $this->actingAs($user);
@@ -51,10 +53,7 @@ it('does not alter past timesheet entries when user rate changes', function () {
         'description' => 'Initial work',
     ]);
 
-    // Update user rate
     $user->update(['internal_rate' => 30.00]);
-
-    // Fetch timesheet again from DB
     $timesheet->refresh();
 
     expect((float) $timesheet->snapshot_internal_rate)->toEqual(20.00);

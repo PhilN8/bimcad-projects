@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\TimesheetEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -96,6 +97,42 @@ it('rejects employee timesheet entries for unassigned tasks', function () {
         ])
         ->call('create')
         ->assertHasFormErrors(['task_id']);
+
+    expect(TimesheetEntry::count())->toBe(0);
+});
+
+it('rejects direct model changes to employee task fields', function () {
+    $employee = User::factory()->employee()->create();
+    $project = Project::factory()->create();
+    $project->users()->attach($employee);
+    $task = Task::factory()->create([
+        'project_id' => $project->id,
+        'title' => 'Original title',
+        'status' => TaskStatus::Pending,
+    ]);
+
+    $this->actingAs($employee);
+
+    expect(fn () => $task->update([
+        'title' => 'Tampered title',
+        'status' => TaskStatus::Completed,
+    ]))->toThrow(ValidationException::class);
+
+    expect($task->refresh()->title)->toBe('Original title');
+});
+
+it('rejects direct model timesheet creation for an unassigned project', function () {
+    $employee = User::factory()->employee()->create();
+    $task = Task::factory()->create();
+
+    $this->actingAs($employee);
+
+    expect(fn () => TimesheetEntry::create([
+        'task_id' => $task->id,
+        'date_worked' => now()->format('Y-m-d'),
+        'hours' => 2,
+        'description' => 'Worked',
+    ]))->toThrow(ValidationException::class);
 
     expect(TimesheetEntry::count())->toBe(0);
 });
