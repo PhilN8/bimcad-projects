@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\BillingType;
+use App\Enums\ProjectStatus;
 use App\Enums\UserRole;
 use App\Models\Project;
 use App\Models\TimesheetEntry;
@@ -21,12 +22,17 @@ class FinancialSummary extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        // Total Internal Costs across all timesheets
-        $totalCost = TimesheetEntry::sum(DB::raw('hours * snapshot_internal_rate'));
+        $recognizedStatuses = [ProjectStatus::ForInvoicing->value, ProjectStatus::Completed->value];
 
-        // Total Revenue: Fixed projects + Hourly projects
-        $fixedRevenue = Project::where('billing_type', BillingType::Fixed->value)->sum('fixed_budget');
-        $hourlyRevenue = TimesheetEntry::whereHas('task.project', fn ($q) => $q->where('billing_type', BillingType::Hourly->value))
+        // Total Internal Costs across recognized projects only
+        $totalCost = TimesheetEntry::whereHas('task.project', fn ($q) => $q->whereIn('status', $recognizedStatuses))
+            ->sum(DB::raw('hours * snapshot_internal_rate'));
+
+        // Total Revenue: recognized Fixed projects + recognized Hourly projects
+        $fixedRevenue = Project::where('billing_type', BillingType::Fixed->value)
+            ->whereIn('status', $recognizedStatuses)
+            ->sum('fixed_budget');
+        $hourlyRevenue = TimesheetEntry::whereHas('task.project', fn ($q) => $q->where('billing_type', BillingType::Hourly->value)->whereIn('status', $recognizedStatuses))
             ->sum(DB::raw('hours * snapshot_billing_rate'));
 
         $totalRevenue = $fixedRevenue + $hourlyRevenue;
