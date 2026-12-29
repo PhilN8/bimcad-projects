@@ -18,7 +18,10 @@ class ClientFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => fake()->company(),
+            'company' => fake()->company(),
+            'email' => fake()->safeEmail(),
+            'phone' => fake()->phoneNumber(),
         ];
     }
 }
